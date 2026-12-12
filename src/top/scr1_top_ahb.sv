@@ -166,6 +166,16 @@ type_scr1_mem_resp_e                                timer_dmem_resp;
 logic                                               timer_irq;
 logic [63:0]                                        timer_val;
 
+// Data memory interface from router to memory-mapped NPU
+logic                                               npu_dmem_req_ack;
+logic                                               npu_dmem_req;
+type_scr1_mem_cmd_e                                 npu_dmem_cmd;
+type_scr1_mem_width_e                               npu_dmem_width;
+logic [`SCR1_DMEM_AWIDTH-1:0]                       npu_dmem_addr;
+logic [`SCR1_DMEM_DWIDTH-1:0]                       npu_dmem_wdata;
+logic [`SCR1_DMEM_DWIDTH-1:0]                       npu_dmem_rdata;
+type_scr1_mem_resp_e                                npu_dmem_resp;
+
 
 //-------------------------------------------------------------------------------
 // Reset logic
@@ -336,6 +346,26 @@ scr1_timer i_timer (
     .timer_irq      (timer_irq         )
 );
 
+//-------------------------------------------------------------------------------
+// Memory-mapped NPU instance
+//-------------------------------------------------------------------------------
+npu_ahb_converter i_npu (
+    // Common
+    .rst_n          (core_rst_n_local  ),
+    .clk            (clk               ),
+    .rtc_clk        (rtc_clk           ),
+
+    // Memory interface
+    .dmem_req       (npu_dmem_req),
+    .dmem_cmd       (npu_dmem_cmd),
+    .dmem_width     (npu_dmem_width),
+    .dmem_addr      (npu_dmem_addr),
+    .dmem_wdata     (npu_dmem_wdata),
+    .dmem_req_ack   (npu_dmem_req_ack),
+    .dmem_rdata     (npu_dmem_rdata),
+    .dmem_resp      (npu_dmem_resp)
+);
+
 
 `ifdef SCR1_IMEM_ROUTER_EN
 //-------------------------------------------------------------------------------
@@ -450,7 +480,16 @@ scr1_dmem_router #(
     .port0_addr     (ahb_dmem_addr       ),
     .port0_wdata    (ahb_dmem_wdata      ),
     .port0_rdata    (ahb_dmem_rdata      ),
-    .port0_resp     (ahb_dmem_resp       )
+    .port0_resp     (ahb_dmem_resp       ),
+    // Interface to memory-mapped npu
+    .npu_req_ack  (npu_dmem_req_ack  ),
+    .npu_req      (npu_dmem_req      ),
+    .npu_cmd      (npu_dmem_cmd      ),
+    .npu_width    (npu_dmem_width    ),
+    .npu_addr     (npu_dmem_addr     ),
+    .npu_wdata    (npu_dmem_wdata    ),
+    .npu_rdata    (npu_dmem_rdata    ),
+    .npu_resp     (npu_dmem_resp     )
 );
 
 
