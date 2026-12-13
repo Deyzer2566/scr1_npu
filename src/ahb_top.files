@@ -7,3 +7,4 @@ top/scr1_dmem_ahb.sv
 top/scr1_imem_ahb.sv
 top/scr1_top_ahb.sv
 top/npu_ahb_converter.sv
+../dependencies/npu/src/syn/npu.sv

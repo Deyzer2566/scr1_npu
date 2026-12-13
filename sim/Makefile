@@ -6,11 +6,13 @@ rtl_tb_files ?= ahb_tb.files
 rtl_inc_dir ?= $(root_dir)/src/includes
 rtl_inc_tb_dir ?= $(root_dir)/src/tb
 top_module ?= scr1_top_tb_ahb
+npu_src_dir := $(root_dir)/dependencies/npu/src/syn/
 
 rtl_core_list := $(addprefix $(rtl_src_dir),$(shell cat $(rtl_src_dir)$(rtl_core_files)))
 rtl_top_list := $(addprefix $(rtl_src_dir),$(shell cat $(rtl_src_dir)$(rtl_top_files)))
 rtl_tb_list := $(addprefix $(rtl_src_dir),$(shell cat $(rtl_src_dir)$(rtl_tb_files)))
-sv_list := $(rtl_core_list) $(rtl_top_list) $(rtl_tb_list)
+npu_list := $(wildcard $(npu_src_dir)*.sv)
+sv_list := $(rtl_core_list) $(rtl_top_list) $(rtl_tb_list) $(npu_list)
 
 ifeq ($(MAKECMDGOALS), $(filter $(MAKECMDGOALS),build_verilator build_verilator_wf))
 ifeq ($(BUS),AHB)

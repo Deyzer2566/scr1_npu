@@ -11,8 +11,8 @@ module scr1_dmem_router
     parameter SCR1_PORT1_ADDR_PATTERN   = `SCR1_DMEM_AWIDTH'h00010000,
     parameter SCR1_PORT2_ADDR_MASK      = `SCR1_DMEM_AWIDTH'hFFFF0000,
     parameter SCR1_PORT2_ADDR_PATTERN   = `SCR1_DMEM_AWIDTH'h00020000,
-    parameter NPU_ADDR_MASK             = `SCR1_DMEM_AWIDTH'hFFFF0000,
-    parameter NPU_ADDR_PATTERN          = `SCR1_DMEM_AWIDTH'h00030000
+    parameter NPU_ADDR_MASK             = `SCR1_DMEM_AWIDTH'hFFF00000,
+    parameter NPU_ADDR_PATTERN          = `SCR1_DMEM_AWIDTH'h30000000
 )
 (
     // Control signals

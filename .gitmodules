@@ -10,3 +10,6 @@
 [submodule "dependencies/riscv-arch"]
 	path = dependencies/riscv-arch
 	url = https://github.com/riscv/riscv-arch-test
+[submodule "dependencies/npu"]
+	path = dependencies/npu
+	url = https://github.com/Deyzer2566/NPU.git

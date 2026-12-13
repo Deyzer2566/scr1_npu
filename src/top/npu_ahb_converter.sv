@@ -18,61 +18,56 @@ module npu_ahb_converter (
     output  type_scr1_mem_resp_e                    dmem_resp
 );
 
+memory_bus mbus();
+npu #(.PE_COUNT(2)) n(.rst_i(~rst_n), .clk_i(clk), .bus(mbus));
+
 //-------------------------------------------------------------------------------
 // Local parameters declaration
 //-------------------------------------------------------------------------------
-localparam int unsigned NPU_ADDR_WIDTH                               = 5;
-localparam logic [NPU_ADDR_WIDTH-1:0] NPU_CONTROL                    = 5'h0;
-localparam logic [NPU_ADDR_WIDTH-1:0] NPU_FIFO                       = 5'h4;
+localparam int unsigned NPU_ADDR_WIDTH = 5'd20;
 
-//-------------------------------------------------------------------------------
-// Local signals declaration
-//-------------------------------------------------------------------------------
-
-logic [31:0] val;
-localparam int unsigned CONS = 32'h67691337;
 logic                                               dmem_req_valid;
-
-//-------------------------------------------------------------------------------
-// Registers
-//-------------------------------------------------------------------------------
-
-// CONTROL
-always_ff @(posedge clk, negedge rst_n) begin
-    if (~rst_n) begin
-        val <= 'h0;
-    end
-end
 
 //-------------------------------------------------------------------------------
 // Memory interface
 //-------------------------------------------------------------------------------
-assign dmem_req_valid   =   (dmem_width == SCR1_MEM_WIDTH_WORD) & (~|dmem_addr[1:0]) &
-                            (dmem_addr[NPU_ADDR_WIDTH-1:2] < (NPU_ADDR_WIDTH-1)*4);
+assign dmem_req_valid   =   (dmem_width == SCR1_MEM_WIDTH_WORD) & (~|dmem_addr[1:0]);
 
 assign dmem_req_ack     = 1'b1;
+
+assign mbus.addr = dmem_addr[NPU_ADDR_WIDTH-2:0] + (dmem_addr[NPU_ADDR_WIDTH-1] == 1 ? 32'he0000000:0);
+assign mbus.wdata = dmem_wdata;
+assign mbus.we = (dmem_req && dmem_req_valid && dmem_cmd == SCR1_MEM_CMD_WR);
+assign dmem_rdata = mbus.rdata;
 
 always_ff @(negedge rst_n, posedge clk) begin
     if (~rst_n) begin
         dmem_resp   <= SCR1_MEM_RESP_NOTRDY;
-        dmem_rdata  <= '0;
+        //dmem_rdata  <= '0;
     end else begin
         if (dmem_req) begin
             if (dmem_req_valid) begin
+                $display("%x %x %x %x", dmem_addr, mbus.addr, mbus.rdata, n.pe_inst[0].pe_core.instruction_mem[0]);
                 dmem_resp   <= SCR1_MEM_RESP_RDY_OK;
                 if (dmem_cmd == SCR1_MEM_CMD_RD) begin
+                    //dmem_rdata <= mbus.rdata;
+                    /*case (dmem_addr[NPU_ADDR_WIDTH-1:0])
+                        NPU_CONTROL      : dmem_rdata    <= `SCR1_DMEM_DWIDTH'(CONS);
+                        NPU_FIFO         : begin dmem_rdata    <= `SCR1_DMEM_DWIDTH'(val); val <= val + 1; end
+                        default                 : begin end
+                    endcase*/
+                end /*else if (dmem_cmd == SCR1_MEM_CMD_WR) begin
                     case (dmem_addr[NPU_ADDR_WIDTH-1:0])
-                        NPU_CONTROL      : dmem_rdata    <= `SCR1_DMEM_DWIDTH'({CONS});
-                        NPU_FIFO         : begin dmem_rdata    <= `SCR1_DMEM_DWIDTH'({val}); val <= val + 1; end
+                        NPU_FIFO         : val <=  dmem_wdata;
                         default                 : begin end
                     endcase
-                end
+                end*/
             end else begin
                 dmem_resp   <= SCR1_MEM_RESP_RDY_ER;
             end
         end else begin
             dmem_resp   <= SCR1_MEM_RESP_NOTRDY;
-            dmem_rdata  <= '0;
+            //dmem_rdata  <= '0;
         end
     end
 end
