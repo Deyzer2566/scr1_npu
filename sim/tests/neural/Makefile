@@ -1,6 +1,6 @@
 src_dir := $(dir $(lastword $(MAKEFILE_LIST)))
 
-c_src := sc_print.c neural.c
+c_src := sc_print.c neural.c prog.c mnist_test_data.c
 
 include $(inc_dir)/common.mk
 

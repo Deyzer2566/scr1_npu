@@ -1,0 +1,7 @@
+mnist_test_data.c
+prog.c
+venv/
+data/
+__pycache__/
+model.py
+model.pt

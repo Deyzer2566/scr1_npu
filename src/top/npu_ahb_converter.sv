@@ -5,7 +5,6 @@ module npu_ahb_converter (
     // Common
     input   logic                                   rst_n,
     input   logic                                   clk,
-    input   logic                                   rtc_clk,
 
     // Memory interface
     input   logic                                   dmem_req,

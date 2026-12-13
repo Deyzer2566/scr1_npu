@@ -353,7 +353,6 @@ npu_ahb_converter i_npu (
     // Common
     .rst_n          (core_rst_n_local  ),
     .clk            (clk               ),
-    .rtc_clk        (rtc_clk           ),
 
     // Memory interface
     .dmem_req       (npu_dmem_req),
