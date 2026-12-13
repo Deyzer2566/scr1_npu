@@ -43,31 +43,15 @@ assign dmem_rdata = mbus.rdata;
 always_ff @(negedge rst_n, posedge clk) begin
     if (~rst_n) begin
         dmem_resp   <= SCR1_MEM_RESP_NOTRDY;
-        //dmem_rdata  <= '0;
     end else begin
         if (dmem_req) begin
             if (dmem_req_valid) begin
-                $display("%x %x %x %x", dmem_addr, mbus.addr, mbus.rdata, n.pe_inst[0].pe_core.instruction_mem[0]);
                 dmem_resp   <= SCR1_MEM_RESP_RDY_OK;
-                if (dmem_cmd == SCR1_MEM_CMD_RD) begin
-                    //dmem_rdata <= mbus.rdata;
-                    /*case (dmem_addr[NPU_ADDR_WIDTH-1:0])
-                        NPU_CONTROL      : dmem_rdata    <= `SCR1_DMEM_DWIDTH'(CONS);
-                        NPU_FIFO         : begin dmem_rdata    <= `SCR1_DMEM_DWIDTH'(val); val <= val + 1; end
-                        default                 : begin end
-                    endcase*/
-                end /*else if (dmem_cmd == SCR1_MEM_CMD_WR) begin
-                    case (dmem_addr[NPU_ADDR_WIDTH-1:0])
-                        NPU_FIFO         : val <=  dmem_wdata;
-                        default                 : begin end
-                    endcase
-                end*/
             end else begin
                 dmem_resp   <= SCR1_MEM_RESP_RDY_ER;
             end
         end else begin
             dmem_resp   <= SCR1_MEM_RESP_NOTRDY;
-            //dmem_rdata  <= '0;
         end
     end
 end
