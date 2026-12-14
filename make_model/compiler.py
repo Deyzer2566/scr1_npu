@@ -4,27 +4,7 @@ PE_LM_Size = 5 # 4 для инструкций + 1 для NOP'ов
 
 # модель в формате torch:
 # Sequential(nn.Sigmoid(), nn.Linear(9, 3), nn.Linear(3, 3))
-# model = [
-#     ('in',[[(1)<<4 for j in range(9)]]), # это вход
-#     ('sig',[[0xef for i in range(9)]]), # sigmoid
-#     ('mul',[[1<<4 for j in range(9)] for i in range(3)]),
-#     ('mul', [[(-1<<4)&0xff,0,0,0],[0,(-1<<4)&0xff,0,0],[0,0,(-1<<4)&0xff,0]]) # инвертируем знак, унможив на -1
-# ]
-# model = [
-#     ('in',[[(1)<<4 for j in range(4)]]), # это вход
-#     ('mul',[[((1 if i==j else -1)<<4)&0xff for j in range(4)] for i in range(4)]),
-#     ('sig', [[0 for i in range(4)]]),
-#     ('mul',[[((1 if i==0 else 0)<<4)&0xff for j in range(4)] for i in range(4)]),
-# ]
-# model = [
-#     ('in',[[0xD0,0,0]]), # это вход
-#     ('mul',[[0x30,0,0] for i in range(1)])
-# ]
 from model import *
-# model = [
-#     ('in',[[(1)<<4 for j in range(20)]]), # это вход
-#     ('mul',[[1<<4 if i == j else 0 for j in range(20)] for i in range(5)])
-# ]
 sm_layout = [[0 for j in range(4)] for i in range(2**10//4)]
 
 # Располагаем веса в shared memory
@@ -523,6 +503,7 @@ for ind, layer in enumerate(model):
         prev_out_addr = out_inds1[0]
 for i in range(PEs):
     instructions[i][-1].disable_clock=True
+    instructions[i] += [NPUInstruct(0, 0, 0, Source.SYSTOLIC_ARRAY, False, False, False, True, False, False)]
 
 out_addr, out_len = prev_out_addr, len(layers_indx_sm[-1][0])
 print(f'Адрес выхода={out_addr}, Размер (в векторах по 4 значения)={out_len}')
@@ -551,4 +532,3 @@ with open('prog.c','w') as f:
         print('const uint32_t inst'+f'{pe}[] = {"{"}{', '.join([to_pair(int(i)) for i in instructions[pe]])}{"}"};', file=f)
         print('const uint32_t inst'+f'{pe}_size = {len(instructions[pe])*2};', file=f)
         print(file=f)
-        print(hex(int(instructions[pe][3])), str(instructions[pe][3]))

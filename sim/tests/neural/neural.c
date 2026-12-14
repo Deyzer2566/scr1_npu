@@ -51,27 +51,23 @@ void test_mnist(int ind, const uint32_t* p) {
     for(int i = 0;i<13;i++) {
         NPU_MEM[i+1] = p[i];
     }
+    int start = read_cycle_32();
     NPU->control = 0x1;
-    for(uint32_t i = 0;i<10000;i++){
+    while(!(NPU->control & 0x2))
         asm volatile ("nop");
-    }
     NPU->control = 0x0;
+    int end = read_cycle_32();
     sc_printf("labels:  0 1 2 3  4 5 6 7  8 9 ###\n");
     sc_printf("test %d: ", test_labels[ind]);
     for(uint32_t j = 0;j<out_len;j++)
         sc_printf("%08x ", NPU_MEM[out_addr+j]);
     sc_printf("\n");
+    sc_printf("cycles: %d\n", (end-start));
 }
 
 int main()
 {
-    int a = read_cycle_32();
-    int a1 = read_cycle_32();
-    volatile int b = 0;
-    for(int i = 0;i<123;i++)
-        b += i;
-    int c = read_cycle_32();
-    sc_printf("Hello from SCR1 and npu! %d %d %d %d\n", a, a1, c, (int)read_cycle_32());
+    sc_printf("Hello from SCR1 and npu!\n");
     NPU->control = 0x0;
     uint32_t gind = 1;
     copy_layer(gind, 0);
@@ -79,7 +75,6 @@ int main()
     copy_layer(gind, 2);
     copy_layer(gind, 3);
     copy_layer(gind, 4);
-    sc_printf("%d %x\n",gind, NPU_MEM[gind-1]);
     copy_inst(0);
     copy_inst(1);
 

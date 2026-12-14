@@ -48,29 +48,6 @@ model = nn.Sequential(
     nn.Sigmoid()
 )
 model.load_state_dict(torch.load('model.pt'))
-x = torch.ones(1, 1, 28, 28)
-for ind, layer in enumerate(model):
-    ll = None
-    if isinstance(layer, nn.Linear):
-        ll = torch.clone(layer.weight)
-        ll = ll*16
-        ll = torch.round(ll)
-        ll[ll>127] = 127
-        ll[ll<-127] = -127
-        ll = ll/16
-        x = nn.functional.linear(x, ll)
-    else:
-        x = layer(x)
-    x *= 16
-    x = torch.round(x)
-    x[x>127] = 127
-    x[x<-127]=-127
-    x = x/16
-    # if ind >= 2:
-    print(layer, [hex(i&0xff) for i in (x*16).int().flatten().tolist()])
-    # if ll != None:
-        # print([hex(i&0xff) for i in (ll*16).int().flatten().tolist()])
-        # print(layer, x*16, x.shape)
 
 # --- Пример использования ---
 converted_model = export_model_to_list(model, input_size=7*7, sig_param=0xef)
