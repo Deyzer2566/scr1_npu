@@ -1,3 +1,5 @@
 core/pipeline/scr1_tracelog.sv
 tb/scr1_memory_tb_ahb.sv
 tb/scr1_top_tb_ahb.sv
+top/npu_ahb_converter.sv
+top/ahb_to_dmem_bridge.sv

@@ -76,6 +76,31 @@ logic                                   dmem_hready;
 logic   [SCR1_AHB_WIDTH-1:0]            dmem_hrdata;
 logic                                   dmem_hresp;
 
+// Провода от памяти
+logic [31:0] mem_dmem_hrdata;
+logic        mem_dmem_hready;
+logic        mem_dmem_hresp;
+
+// Провода от NPU
+logic [31:0] npu_dmem_hrdata;
+logic        npu_dmem_hready;
+logic        npu_dmem_hresp;
+
+// Сигналы выбора (HSEL)
+logic [1:0]  mem_dmem_htrans;   // Подмененный htrans для памяти
+logic        hsel_npu;
+logic        hsel_npu_d; // Задержанный на фазу данных
+
+// Data memory interface from router to memory-mapped NPU
+logic                                               npu_dmem_req_ack;
+logic                                               npu_dmem_req;
+type_scr1_mem_cmd_e                                 npu_dmem_cmd;
+type_scr1_mem_width_e                               npu_dmem_width;
+logic [`SCR1_DMEM_AWIDTH-1:0]                       npu_dmem_addr;
+logic [`SCR1_DMEM_DWIDTH-1:0]                       npu_dmem_wdata;
+logic [`SCR1_DMEM_DWIDTH-1:0]                       npu_dmem_rdata;
+type_scr1_mem_resp_e                                npu_dmem_resp;
+
 // Wathdogs
 int unsigned                            watchdogs_cnt;
 
@@ -380,14 +405,79 @@ scr1_memory_tb_ahb #(
     // .dmem_hprot             (dmem_hprot ),
     // .dmem_hburst            (dmem_hburst),
     .dmem_hsize             (dmem_hsize ),
-    .dmem_htrans            (dmem_htrans),
+    .dmem_htrans            (mem_dmem_htrans),
     .dmem_haddr             (dmem_haddr ),
     .dmem_hwrite            (dmem_hwrite),
     .dmem_hwdata            (dmem_hwdata),
-    .dmem_hready            (dmem_hready),
-    .dmem_hrdata            (dmem_hrdata),
-    .dmem_hresp             (dmem_hresp )
+    .dmem_hready            (mem_dmem_hready),
+    .dmem_hrdata            (mem_dmem_hrdata),
+    .dmem_hresp             (mem_dmem_hresp)
 );
+
+//-------------------------------------------------------------------------------
+// Memory-mapped NPU instance
+//-------------------------------------------------------------------------------
+npu_ahb_converter i_npu (
+    // Common
+    .rst_n          (rst_n  ),
+    .clk            (clk               ),
+
+    // Memory interface
+    .dmem_req       (npu_dmem_req),
+    .dmem_cmd       (npu_dmem_cmd),
+    .dmem_width     (npu_dmem_width),
+    .dmem_addr      (npu_dmem_addr),
+    .dmem_wdata     (npu_dmem_wdata),
+    .dmem_req_ack   (npu_dmem_req_ack),
+    .dmem_rdata     (npu_dmem_rdata),
+    .dmem_resp      (npu_dmem_resp)
+);
+
+ahb_to_dmem_bridge npu_ahb_bridge(
+    .clk(clk),
+    .rst_n(rst_n),
+
+    .hsel(hsel_npu),
+    .haddr(dmem_haddr),
+    .htrans(dmem_htrans),
+    .hwrite(dmem_hwrite),
+    .hsize(dmem_hsize),
+    .hwdata(dmem_hwdata),
+    .hready_in(dmem_hready),
+    
+    .hrdata(npu_dmem_hrdata),
+    .hready_out(npu_dmem_hready),
+    .hresp(npu_dmem_hresp),
+
+    .dmem_req(npu_dmem_req),
+    .dmem_cmd(npu_dmem_cmd),
+    .dmem_width(npu_dmem_width),
+    .dmem_addr(npu_dmem_addr),
+    .dmem_wdata(npu_dmem_wdata),
+
+    .dmem_req_ack(npu_dmem_req_ack),
+    .dmem_rdata(npu_dmem_rdata),
+    .dmem_resp(npu_dmem_resp)
+);
+
+assign hsel_npu = (dmem_haddr[31:20] == 12'h300);
+
+// Если обращение идет в периферию — подменяем htrans для памяти на IDLE (2'b00)
+assign mem_dmem_htrans = hsel_npu ? 2'b00 : dmem_htrans;
+
+// Запоминаем, к какому устройству обратились в адресной фазе AHB
+always_ff @(posedge clk or negedge rst_n) begin
+    if (!rst_n) begin
+        hsel_npu_d <= 1'b0;
+    end else if (dmem_hready) begin
+        hsel_npu_d <= hsel_npu;
+    end
+end
+
+// Мультиплексируем ответы обратно в ядро
+assign dmem_hrdata = hsel_npu_d ? npu_dmem_hrdata : mem_dmem_hrdata;
+assign dmem_hready = hsel_npu_d ? npu_dmem_hready : mem_dmem_hready;
+assign dmem_hresp  = hsel_npu_d ? npu_dmem_hresp  : mem_dmem_hresp;
 
 endmodule : scr1_top_tb_ahb
 
